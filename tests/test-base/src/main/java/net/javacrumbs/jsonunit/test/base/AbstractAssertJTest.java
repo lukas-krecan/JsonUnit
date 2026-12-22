@@ -2703,6 +2703,55 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void shouldPrintMapKeysInTheOrderOfTheMatchingArrayElement() {
+            assertThatThrownBy(() -> assertThatJson("[{\"c\": 1}, {\"c\": 3, \"b\": 2, \"a\": 1}]")
+                            .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)
+                            .isEqualTo("[{\"c\": 1}, {\"a\": 1, \"b\": 2}]"))
+                    .hasMessage("""
+                        JSON documents are different: expected <[
+                          {
+                            "c": 1
+                          },
+                          {
+                            "a": 1,
+                            "b": 2
+                          }
+                        ]>but was <[
+                          {
+                            "c": 1
+                          },
+                          {
+                            "a": 1,
+                            "b": 2,
+                            "c": 3
+                          }
+                        ]>\
+                        """);
+        }
+
+        @Test
+        void shouldPrintMapKeysOfExtraArrayElementInItsOwnOrder() {
+            assertThatThrownBy(() -> assertThatJson("[{\"b\": 1}, {\"a\": 2, \"b\": 3}]")
+                            .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)
+                            .isEqualTo("[{\"b\": 1}]"))
+                    .hasMessage("""
+                        JSON documents are different: expected <[
+                          {
+                            "b": 1
+                          }
+                        ]>but was <[
+                          {
+                            "b": 1
+                          },
+                          {
+                            "a": 2,
+                            "b": 3
+                          }
+                        ]>\
+                        """);
+        }
+
+        @Test
         void shouldNotBreakOnDifferentType() {
             assertThatThrownBy(() -> assertThatJson("{\"a\": {\"b\": 1}}")
                             .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)

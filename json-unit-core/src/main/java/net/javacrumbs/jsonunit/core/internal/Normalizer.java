@@ -39,7 +39,7 @@ class Normalizer {
         while (elements.hasNext()) {
             var element = elements.next();
             addIndent(sb, indent + depth);
-            normalize(element, expected.element(i), sb, indent + depth);
+            normalize(element, expected.element(i++), sb, indent + depth);
             if (elements.hasNext()) sb.append(",");
             sb.append('\n');
         }
