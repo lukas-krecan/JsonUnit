@@ -236,6 +236,7 @@
                 <configuration>
                     <publishingServerId>central</publishingServerId>
                     <autoPublish>true</autoPublish>
+                    <checksums>required</checksums>
                     <excludeArtifacts>
                         <artifact>tests</artifact>
                         <artifact>test-base</artifact>
