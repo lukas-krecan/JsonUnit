@@ -52,15 +52,20 @@ public class InternalJsonPathUtils {
         return paths.stream()
                 .flatMap(path -> {
                     if (path.startsWith("$")) {
+                        // Paths are resolved against the actual value. Keep the original path too, it may point to
+                        // a node that is only in the expected value.
+                        Stream<String> originalPath = Stream.of(fromBracketNotation(path));
                         if (json == null) {
-                            return Stream.empty();
+                            return originalPath;
                         }
                         List<String> resolvedPaths = readValue(conf, json, path);
-                        return resolvedPaths.stream().map(InternalJsonPathUtils::fromBracketNotation);
+                        return Stream.concat(
+                                originalPath, resolvedPaths.stream().map(InternalJsonPathUtils::fromBracketNotation));
                     } else {
                         return Stream.of(path);
                     }
                 })
+                .distinct()
                 .toList();
     }
 
