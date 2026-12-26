@@ -70,6 +70,13 @@ class PathMatcherTest {
         assertFalse(create("$[*].next").matches("$[2].next2"));
     }
 
+    @Test
+    void shouldMatchBracketNotation() {
+        assertTrue(create("$['a']['b']").matches("a.b"));
+        assertTrue(create("$[\"a\"][*]['b c']").matches("a[1].b c"));
+        assertFalse(create("$['a.b']").matches("a.b"));
+    }
+
     private PathMatcher create(String s) {
         return PathMatcher.create(s);
     }

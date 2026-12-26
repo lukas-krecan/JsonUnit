@@ -21,6 +21,11 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 abstract class PathMatcher {
+    /**
+     * ['name'] or ["name"]. Names with a dot are left out, they would match a nested property.
+     */
+    private static final Pattern SIMPLE_BRACKET_NOTATION = Pattern.compile("\\[(['\"])([^'\"\\[\\].]+)\\1]");
+
     private static final PathMatcher EMPTY = new PathMatcher() {
         @Override
         boolean matches(String pathToMatch) {
@@ -39,6 +44,9 @@ abstract class PathMatcher {
     }
 
     static PathMatcher create(String path) {
+        if (path.startsWith("$")) {
+            path = SIMPLE_BRACKET_NOTATION.matcher(path).replaceAll(".$2");
+        }
         if (path.contains("[*]")) {
             return new ArrayWildcardMatcher(path);
         } else {
