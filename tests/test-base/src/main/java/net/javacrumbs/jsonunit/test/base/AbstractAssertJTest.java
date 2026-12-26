@@ -1881,6 +1881,36 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void ignoredJsonPathMissingInActualValue() {
+            assertThatJson("{\"a\":1}").whenIgnoringPaths("$.b").isEqualTo("{\"a\":1, \"b\":2}");
+            assertThatJson("{\"a\":1}").whenIgnoringPaths("$['b']").isEqualTo("{\"a\":1, \"b\":2}");
+        }
+
+        @Test
+        void ignoredJsonPathWithWildcardMissingInActualValue() {
+            assertThatJson("[{\"a\":1}]").whenIgnoringPaths("$[*].b").isEqualTo("[{\"a\":1, \"b\":2}]");
+            assertThatJson("{\"items\":[{\"b\":1}, {}]}")
+                    .whenIgnoringPaths("$.items[*].b")
+                    .isEqualTo("{\"items\":[{\"b\":2}, {\"b\":3}]}");
+        }
+
+        @Test
+        void ignoredJsonPathMissingInActualValueShouldNotIgnoreOtherPaths() {
+            assertThatThrownBy(() -> assertThatJson("{\"a\":1}")
+                            .whenIgnoringPaths("$.b")
+                            .isEqualTo("{\"a\":1, \"c\":{\"b\":2}}"))
+                    .hasMessageContaining("missing: \"c\"");
+        }
+
+        @Test
+        void ignoredJsonPathMissingInPath() {
+            assertThatJson("{\"root\":{\"a\":1}}")
+                    .whenIgnoringPaths("$.root.b")
+                    .inPath("$.root")
+                    .isEqualTo("{\"a\":1, \"b\":2}");
+        }
+
+        @Test
         void jsonPathWithIgnoredNonexistentPaths() {
             assertThatJson(json)
                     .withConfiguration(c -> c.whenIgnoringPaths("$.rubbish"))
