@@ -158,8 +158,9 @@ public class JsonMapAssert extends AbstractMapAssert<JsonMapAssert, Map<String, 
 
     @Override
     protected final JsonMapAssert containsOnlyForProxy(Entry<? extends String, ?>[] expected) {
-        Map<? extends String, ?> expectedAsMap =
-                stream(expected).collect(Collectors.toMap(Entry::getKey, Entry::getValue));
+        // Collectors.toMap does not accept null values, so wrap them
+        Map<? extends String, ?> expectedAsMap = stream(expected)
+                .collect(Collectors.toMap(Entry::getKey, entry -> wrapDeserializedObject(entry.getValue())));
         return isEqualTo(wrapDeserializedObject(expectedAsMap));
     }
 
