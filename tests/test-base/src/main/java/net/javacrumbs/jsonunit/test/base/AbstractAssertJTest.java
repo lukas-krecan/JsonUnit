@@ -197,6 +197,32 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void containsEntryShouldNotParseStringValue() {
+            assertThatJson("{\"a\":\"x\", \"b\":\"1\"}")
+                    .isObject()
+                    .containsEntry("a", value("x"))
+                    .containsEntry("a", json("\"${json-unit.any-string}\""))
+                    .containsEntry("b", value("1"))
+                    .containsEntry("b", json("\"1\""));
+        }
+
+        @Test
+        void containsEntryShouldNotMatchNumberWithString() {
+            assertThatThrownBy(() -> assertThatJson("{\"a\":\"1\"}").isObject().containsEntry("a", 1))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("to contain");
+        }
+
+        @Test
+        void containsValueShouldNotParseStringValue() {
+            assertThatJson("{\"a\":\"x\", \"b\":\"1\", \"c\":2}")
+                    .isObject()
+                    .containsValue(json("2"))
+                    .containsValue(value("1"))
+                    .doesNotContainValue(json("1"));
+        }
+
+        @Test
         void containsEntryShouldWorkWithMatcher() {
             String json = "{\"a\": 1, \"b\": 2}";
             assertThatJson(json).isObject().containsEntry("a", json("\"${json-unit.any-number}\""));

@@ -277,8 +277,9 @@ public class JsonMapAssert extends AbstractMapAssert<JsonMapAssert, Map<String, 
         return actual.entrySet().stream().anyMatch(entry -> isSimilar(entry.getValue(), expected));
     }
 
-    private boolean isSimilar(Object actual, Object expected) {
-        return Diff.create(expected, actual, "fullJson", path.asPrefix(), configuration)
+    private boolean isSimilar(@Nullable Object actual, Object expected) {
+        // actual is already parsed, a string must not be parsed again
+        return Diff.create(expected, wrapDeserializedObject(actual), "fullJson", path.asPrefix(), configuration)
                 .similar();
     }
 }
