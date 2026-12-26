@@ -204,6 +204,20 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void containsOnlyShouldAcceptNullValue() {
+            assertThatJson("{\"a\":null, \"b\":1}").isObject().containsOnly(entry("a", null), entry("b", 1));
+        }
+
+        @Test
+        void containsOnlyShouldFailOnNullValue() {
+            assertThatThrownBy(() -> assertThatJson("{\"a\":1}").isObject().containsOnly(entry("a", null)))
+                    .hasMessage("""
+                        JSON documents are different:
+                        Different value found in node "a", expected: <null> but was: <1>.
+                        """);
+        }
+
+        @Test
         void containsOnlyShouldWorkWithMatcher() {
             String json = "{\"a\": 1, \"b\": 2}";
             assertThatJson(json)
