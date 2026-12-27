@@ -39,6 +39,11 @@ class GsonNodeFactory extends AbstractNodeFactory {
     private final Gson gson = new Gson();
 
     @Override
+    public String quoteString(String value) {
+        return new JsonPrimitive(value).toString();
+    }
+
+    @Override
     protected Node doConvertValue(Object source) {
         if (source instanceof JsonElement jsonElement) {
             return newNode(jsonElement);

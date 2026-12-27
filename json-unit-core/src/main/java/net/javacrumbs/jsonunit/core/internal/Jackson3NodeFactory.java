@@ -34,6 +34,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.NullNode;
+import tools.jackson.databind.node.StringNode;
 
 /**
  * Deserializes node using Jackson 3
@@ -41,6 +42,11 @@ import tools.jackson.databind.node.NullNode;
 class Jackson3NodeFactory extends AbstractNodeFactory {
     private final ServiceLoader<Jackson3ObjectMapperProvider> serviceLoader =
             ServiceLoader.load(Jackson3ObjectMapperProvider.class);
+
+    @Override
+    public String quoteString(String value) {
+        return StringNode.valueOf(value).toString();
+    }
 
     @Override
     protected Node doConvertValue(Object source) {

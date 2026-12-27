@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
 import java.io.Reader;
 import java.math.BigDecimal;
@@ -38,6 +39,11 @@ import org.jspecify.annotations.Nullable;
 class Jackson2NodeFactory extends AbstractNodeFactory {
     private final ServiceLoader<Jackson2ObjectMapperProvider> serviceLoader =
             ServiceLoader.load(Jackson2ObjectMapperProvider.class);
+
+    @Override
+    public String quoteString(String value) {
+        return TextNode.valueOf(value).toString();
+    }
 
     @Override
     protected Node doConvertValue(Object source) {

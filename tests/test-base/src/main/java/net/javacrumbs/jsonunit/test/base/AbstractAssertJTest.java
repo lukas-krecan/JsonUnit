@@ -2626,6 +2626,83 @@ public abstract class AbstractAssertJTest {
 
     @Nested
     protected class ReportAsString {
+        private static final List<String> ESCAPED_STRINGS = List.of(
+                "a\\\"b",
+                "a\\\\b",
+                "a\\nb",
+                "a\\rb",
+                "a\\tb",
+                "a\\bb",
+                "a\\fb",
+                "a\\u0000b",
+                "a\\u0001b",
+                "a\\u000bb",
+                "a\\u001fb",
+                "",
+                "a/b",
+                "žluťoučký😀");
+
+        @Test
+        void shouldEscapeObjectKeys() {
+            for (String key : ESCAPED_STRINGS) {
+                String actual = "{\"" + key + "\":true}";
+                String expected = "{\"" + key + "\":false}";
+                assertThatExceptionOfType(AssertionFailedError.class)
+                        .isThrownBy(() -> assertThatJson(actual)
+                                .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)
+                                .isEqualTo(expected))
+                        .satisfies(error -> {
+                            String normalizedExpected = error.getExpected().getStringRepresentation();
+                            String normalizedActual = error.getActual().getStringRepresentation();
+                            assertThat(normalizedExpected).isEqualToIgnoringCase("{\n  \"" + key + "\": false\n}");
+                            assertThat(normalizedActual).isEqualToIgnoringCase("{\n  \"" + key + "\": true\n}");
+                            assertThatJson(normalizedExpected).isEqualTo(expected);
+                            assertThatJson(normalizedActual).isEqualTo(actual);
+                        });
+            }
+        }
+
+        @Test
+        void shouldEscapeStringValues() {
+            for (String template : List.of("%s", "{\"value\":%s}", "[%s]", "{\"root\":[{\"value\":%s}]}")) {
+                for (String escaped : ESCAPED_STRINGS) {
+                    String actualValue = "\"actual" + escaped + "\"";
+                    String expectedValue = "\"expected" + escaped + "\"";
+                    String actual = template.formatted(actualValue);
+                    String expected = template.formatted(expectedValue);
+                    assertThatExceptionOfType(AssertionFailedError.class)
+                            .isThrownBy(() -> assertThatJson(actual)
+                                    .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)
+                                    .isEqualTo(expected))
+                            .satisfies(error -> {
+                                String normalizedExpected = error.getExpected().getStringRepresentation();
+                                String normalizedActual = error.getActual().getStringRepresentation();
+                                assertThat(normalizedExpected).containsIgnoringCase(expectedValue);
+                                assertThat(normalizedActual).containsIgnoringCase(actualValue);
+                                assertThatJson(normalizedExpected).isEqualTo(expected);
+                                assertThatJson(normalizedActual).isEqualTo(actual);
+                            });
+                }
+            }
+        }
+
+        @Test
+        void shouldEscapeNestedAndExtraObjectKeys() {
+            String actual = "{\"root\":[{\"extra\\n\":true,\"a\\\\b\":true,\"a\\\"b\":true}]}";
+            String expected = "{\"root\":[{\"a\\\"b\":false,\"a\\\\b\":false}]}";
+            assertThatExceptionOfType(AssertionFailedError.class)
+                    .isThrownBy(() -> assertThatJson(actual)
+                            .when(REPORTING_DIFFERENCE_AS_NORMALIZED_STRING)
+                            .isEqualTo(expected))
+                    .satisfies(error -> {
+                        String normalizedExpected = error.getExpected().getStringRepresentation();
+                        String normalizedActual = error.getActual().getStringRepresentation();
+                        assertThatJson(normalizedExpected).isEqualTo(expected);
+                        assertThatJson(normalizedActual).isEqualTo(actual);
+                        assertThat(normalizedActual).contains("\"a\\\"b\"", "\"a\\\\b\"", "\"extra\\n\"");
+                    });
+        }
+
         @Test
         protected void shouldNormalizeComplexJsons() {
             assertThatThrownBy(() -> assertThatJson("{\"a\": {\"c\": [{\"e\": 2, \"f\": 3}, 3]}, \"b\": false}")

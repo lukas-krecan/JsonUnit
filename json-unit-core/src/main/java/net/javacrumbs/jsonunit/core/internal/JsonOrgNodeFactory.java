@@ -34,6 +34,11 @@ import org.jspecify.annotations.Nullable;
 class JsonOrgNodeFactory extends AbstractNodeFactory {
 
     @Override
+    public String quoteString(String value) {
+        return JSONObject.quote(value);
+    }
+
+    @Override
     protected Node doConvertValue(Object source) {
         return newNode(source);
     }
