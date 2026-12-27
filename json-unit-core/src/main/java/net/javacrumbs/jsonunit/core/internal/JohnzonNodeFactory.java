@@ -42,6 +42,11 @@ class JohnzonNodeFactory extends AbstractNodeFactory {
     private final Mapper mapper = new MapperBuilder().build();
 
     @Override
+    public String quoteString(String value) {
+        return Json.createValue(value).toString();
+    }
+
+    @Override
     protected Node doConvertValue(Object source) {
         if (source instanceof JsonValue jsonValue) {
             return newNode(jsonValue);

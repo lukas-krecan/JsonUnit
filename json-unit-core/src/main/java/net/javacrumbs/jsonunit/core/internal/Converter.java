@@ -116,6 +116,10 @@ record Converter(List<NodeFactory> factories) {
         return findBestFactory(source).convertToNode(source, label, lenient);
     }
 
+    String quoteString(String value) {
+        return findBestFactory(value).quoteString(value);
+    }
+
     private NodeFactory findBestFactory(@Nullable Object source) {
         if (factories.size() == 1) return factories.get(0);
 

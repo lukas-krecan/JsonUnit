@@ -27,4 +27,9 @@ interface NodeFactory {
      * Creates node from given source.
      */
     Node convertToNode(@Nullable Object source, String label, boolean lenient);
+
+    /**
+     * Serializes a string as a quoted and escaped JSON string literal.
+     */
+    String quoteString(String value);
 }

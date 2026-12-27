@@ -34,6 +34,11 @@ class MoshiNodeFactory extends AbstractNodeFactory {
     private static final NodeBuilder moshiNodeBuilder = new MoshiNodeBuilder();
 
     @Override
+    public String quoteString(String value) {
+        return moshi.adapter(String.class).toJson(value);
+    }
+
+    @Override
     protected Node doConvertValue(Object source) {
         return newNode(source);
     }

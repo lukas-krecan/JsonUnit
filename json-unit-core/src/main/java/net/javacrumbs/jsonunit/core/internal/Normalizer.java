@@ -1,6 +1,7 @@
 package net.javacrumbs.jsonunit.core.internal;
 
 import static java.util.Collections.emptyIterator;
+import static net.javacrumbs.jsonunit.core.internal.JsonUtils.quoteString;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -28,6 +29,7 @@ class Normalizer {
         switch (node.getNodeType()) {
             case OBJECT -> normalizeObject(node, expected, sb, indent);
             case ARRAY -> normalizeArray(node, expected, sb, indent);
+            case STRING -> sb.append(quoteString(node.asText()));
             default -> sb.append(node);
         }
     }
@@ -75,7 +77,7 @@ class Normalizer {
         while (toBePrintedIterator.hasNext()) {
             var keyValue = toBePrintedIterator.next();
             addIndent(sb, indent + depth);
-            sb.append('"').append(keyValue.getKey()).append("\": ");
+            sb.append(quoteString(keyValue.getKey())).append(": ");
             normalize(keyValue.getValue(), expected.get(keyValue.getKey()), sb, indent + depth);
             if (toBePrintedIterator.hasNext()) sb.append(",");
             sb.append('\n');

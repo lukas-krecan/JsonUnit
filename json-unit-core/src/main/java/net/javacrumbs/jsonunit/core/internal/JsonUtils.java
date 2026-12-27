@@ -54,6 +54,10 @@ public class JsonUtils {
         }
     }
 
+    static String quoteString(String value) {
+        return converter.quoteString(value);
+    }
+
     /**
      * Returns node with given path.
      */
