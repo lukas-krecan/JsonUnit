@@ -53,6 +53,13 @@ class PathMatcherTest {
         assertFalse(create("root.*.array[*].next[*]").matches("root.x.array[2].next[1]"));
     }
 
+    @Test
+    void shouldMatchWithArrayWildcardAndRootPrefix() {
+        assertTrue(create("$.root.array[*].next").matches("root.array[2].next"));
+        assertTrue(create("$[*].next").matches("[2].next"));
+        assertFalse(create("$.root.array[*].next").matches("root.array[2].next2"));
+    }
+
     private PathMatcher create(String s) {
         return PathMatcher.create(s);
     }
