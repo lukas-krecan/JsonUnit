@@ -152,6 +152,18 @@ public abstract class AbstractJsonMatchersTest {
     }
 
     @Test
+    void arrayWildcardShouldIgnorePathUnderLiteralDollarProperty() {
+        assertThat(
+                "{\"$\":{\"a\":[{\"b\":2}]}}",
+                jsonEquals("{\"$\":{\"a\":[{\"b\":1}]}}").whenIgnoringPaths("$.a[*].b"));
+    }
+
+    @Test
+    void arrayWildcardShouldIgnoreArrayUnderLiteralDollarProperty() {
+        assertThat("{\"$\":[{\"b\":2}]}", jsonEquals("{\"$\":[{\"b\":1}]}").whenIgnoringPaths("$[*].b"));
+    }
+
+    @Test
     void shouldNotFailOnEmptyInput() {
         assertThatThrownBy(() -> assertThat("", jsonEquals("{\"test\":1}"))).hasMessage("""
 
