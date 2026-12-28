@@ -68,6 +68,11 @@ abstract class PathMatcher {
         private final Pattern pattern;
 
         ArrayWildcardMatcher(String path) {
+            if (path.startsWith("$.")) {
+                path = path.substring(2);
+            } else if (path.startsWith("$[")) {
+                path = path.substring(1);
+            }
             StringBuilder regexp = new StringBuilder();
             int from = 0;
             int to;
