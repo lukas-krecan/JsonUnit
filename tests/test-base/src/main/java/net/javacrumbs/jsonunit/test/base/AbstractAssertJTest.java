@@ -1921,9 +1921,40 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void ignoredJsonPathFilterWithSpaceInPropertyNameSurvivesConfigurationChange() {
+            assertThatJson("[{\"some key\":1, \"b\":1}]")
+                    .whenIgnoringPaths("$[?(@['some key']==1)].b")
+                    .withTolerance(0.01)
+                    .isEqualTo("[{\"some key\":1, \"b\":2}]");
+        }
+
+        @Test
+        void ignoredJsonPathFilterWithDotInPropertyNameShouldNotMatchNestedProperty() {
+            assertThatThrownBy(() -> assertThatJson("[{\"some.key\":0, \"some\":{\"key\":1}, \"b\":1}]")
+                            .whenIgnoringPaths("$[?(@['some.key']==1)].b")
+                            .withTolerance(0.01)
+                            .isEqualTo("[{\"some.key\":0, \"some\":{\"key\":1}, \"b\":2}]"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("Different value found in node \"[0].b\", expected: <2> but was: <1>");
+        }
+
+        @Test
+        void ignoredJsonPathMissingLiteralPropertyShouldNotIgnoreNestedProperty() {
+            assertThatThrownBy(() -> assertThatJson("{\"a\":{\"b\":1}}")
+                            .whenIgnoringPaths("$['a.b']")
+                            .isEqualTo("{\"a\":{\"b\":2}}"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("Different value found in node \"a.b\", expected: <2> but was: <1>.");
+        }
+
+        @Test
         void ignoredJsonPathMissingInActualValue() {
             assertThatJson("{\"a\":1}").whenIgnoringPaths("$.b").isEqualTo("{\"a\":1, \"b\":2}");
             assertThatJson("{\"a\":1}").whenIgnoringPaths("$['b']").isEqualTo("{\"a\":1, \"b\":2}");
+            assertThatJson("{\"a\":1}")
+                    .whenIgnoringPaths("$[\"b\"]")
+                    .withTolerance(0.01)
+                    .isEqualTo("{\"a\":1, \"b\":2}");
         }
 
         @Test
