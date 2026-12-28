@@ -288,7 +288,7 @@ public class Diff {
         if (!hasOption(path, IGNORING_EXTRA_FIELDS)) {
             Set<String> extraKeys = new TreeSet<>(actualKeys);
             extraKeys.removeAll(expectedKeys);
-            return extraKeys;
+            return Collections.unmodifiableSet(extraKeys);
         } else {
             return emptySet();
         }
