@@ -20,7 +20,6 @@ import net.javacrumbs.jsonunit.core.Configuration;
 import net.javacrumbs.jsonunit.core.internal.JsonUtils;
 import net.javacrumbs.jsonunit.core.internal.Path;
 import net.javacrumbs.jsonunit.core.internal.matchers.InternalMatcher;
-import net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils;
 import org.jspecify.annotations.Nullable;
 
 abstract class AbstractSpringMatcher {
@@ -36,10 +35,8 @@ abstract class AbstractSpringMatcher {
     }
 
     void doMatch(@Nullable Object actual) {
-        Configuration config = InternalJsonPathUtils.resolveJsonPaths(actual, configuration);
         Object json = jsonTransformer.transform(actual);
-        String pathPrefix = JsonUtils.getPathPrefix(json);
-        Path path = Path.create("", pathPrefix);
-        matcher.accept(new InternalMatcher(json, path, "", config));
+        Path path = JsonUtils.getComparisonPath(json).withDocument(JsonUtils.convertToJson(actual, "actual"));
+        matcher.accept(new InternalMatcher(json, path, "", configuration));
     }
 }

@@ -17,15 +17,14 @@ package net.javacrumbs.jsonunit.assertj;
 
 import static java.util.Objects.requireNonNull;
 import static net.javacrumbs.jsonunit.core.internal.Diff.quoteTextValue;
+import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getComparisonPath;
 import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getNode;
-import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getPathPrefix;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.ARRAY;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.BOOLEAN;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.NULL;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.NUMBER;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.OBJECT;
 import static net.javacrumbs.jsonunit.core.internal.Node.NodeType.STRING;
-import static net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils.resolveJsonPaths;
 import static org.assertj.core.description.Description.mostRelevantDescription;
 import static org.assertj.core.util.Strings.isNullOrEmpty;
 
@@ -73,11 +72,11 @@ public class JsonAssert extends AbstractAssert<JsonAssert, Object> {
         super(
                 alreadyParsed ? JsonUtils.wrapDeserializedObject(actual) : JsonUtils.convertToJson(actual, "actual"),
                 JsonAssert.class);
-        this.path = path;
+        this.path = path.withDocument(JsonUtils.convertToJson(this.actual, "actual"));
         this.configuration = configuration;
         this.actualForMatcher = alreadyParsed ? JsonUtils.wrapDeserializedObject(actual) : actual;
         //noinspection ResultOfMethodCallIgnored
-        usingComparator(new JsonComparator(configuration, path, false));
+        usingComparator(new JsonComparator(configuration, this.path, false));
     }
 
     JsonAssert(Path path, Configuration configuration, @Nullable Object actual) {
@@ -85,7 +84,7 @@ public class JsonAssert extends AbstractAssert<JsonAssert, Object> {
     }
 
     JsonAssert(Object actual, Configuration configuration) {
-        this(Path.create("", getPathPrefix(actual)), configuration, actual);
+        this(getComparisonPath(actual), configuration, actual);
     }
 
     /**
@@ -324,7 +323,7 @@ public class JsonAssert extends AbstractAssert<JsonAssert, Object> {
         }
 
         ConfigurableJsonAssert(@Nullable Object actual, Configuration configuration) {
-            this(Path.create("", getPathPrefix(actual)), configuration, actual);
+            this(getComparisonPath(actual), configuration, actual);
         }
 
         /**
@@ -367,7 +366,6 @@ public class JsonAssert extends AbstractAssert<JsonAssert, Object> {
          */
         public ConfigurableJsonAssert withConfiguration(Function<Configuration, Configuration> configurationFunction) {
             Configuration newConfiguration = configurationFunction.apply(configuration);
-            newConfiguration = resolveJsonPaths(originalActual, newConfiguration);
             return new ConfigurableJsonAssert(path, newConfiguration, actual);
         }
 

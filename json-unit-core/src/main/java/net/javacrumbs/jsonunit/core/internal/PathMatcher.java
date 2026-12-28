@@ -15,96 +15,118 @@
  */
 package net.javacrumbs.jsonunit.core.internal;
 
+import com.jayway.jsonpath.JsonPath;
+import com.jayway.jsonpath.Option;
 import java.util.Collection;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
+/** Compiled selectors match structured addresses; expressions never become configuration paths. */
 abstract class PathMatcher {
-    private static final PathMatcher EMPTY = new PathMatcher() {
-        @Override
-        boolean matches(String pathToMatch) {
-            return false;
-        }
-    };
+    abstract boolean matches(Path path);
 
-    abstract boolean matches(String pathToMatch);
+    final boolean matches(String path) {
+        return matches(Path.create(path));
+    }
 
     static PathMatcher create(@Nullable Collection<String> paths) {
-        if (paths == null || paths.isEmpty()) {
-            return EMPTY;
-        }
-        List<PathMatcher> matchers = paths.stream().map(PathMatcher::create).toList();
-        return new AggregatePathMatcher(matchers);
+        return create(paths, Node.MISSING_NODE);
+    }
+
+    static PathMatcher create(@Nullable Collection<String> paths, Node document) {
+        List<PathMatcher> matchers = paths == null
+                ? List.of()
+                : paths.stream().map(path -> compile(path, document)).toList();
+        return new PathMatcher() {
+            @Override
+            boolean matches(Path path) {
+                return matchers.stream().anyMatch(matcher -> matcher.matches(path));
+            }
+        };
     }
 
     static PathMatcher create(String path) {
-        if (path.contains("[*]")) {
-            return new ArrayWildcardMatcher(path);
-        } else {
-            return new SimplePathMatcher(path);
-        }
+        return compile(path, Node.MISSING_NODE);
     }
 
-    private static class SimplePathMatcher extends PathMatcher {
-        private final String path;
-
-        SimplePathMatcher(String path) {
-            this.path = path;
-        }
-
-        @Override
-        boolean matches(String pathToMatch) {
-            return path.equals(pathToMatch)
-                    || (path.startsWith("$.") && path.substring(2).equals(pathToMatch))
-                    || (path.startsWith("$[") && path.substring(1).equals(pathToMatch));
-        }
-    }
-
-    /**
-     * Matches array[*].something to array[1].something
-     */
-    private static class ArrayWildcardMatcher extends PathMatcher {
-        private final Pattern pattern;
-        private final String path;
-
-        ArrayWildcardMatcher(String path) {
-            this.path = path;
-            StringBuilder regexp = new StringBuilder();
-            int from = 0;
-            int to;
-            while ((to = path.indexOf("[*]", from)) >= 0) {
-                regexp.append("\\Q").append(path, from, to).append("\\E").append("\\[\\d+\\]");
-                from = to + 3; // length of the placeholder [*]
+    private static PathMatcher compile(String expression, Node document) {
+        if (!expression.startsWith("$")) return legacy(expression);
+        JsonPath.compile(expression); // Validate the complete expression, including opaque predicates.
+        List<PathParser.Token> tokens = PathParser.tokens(expression);
+        int lastComplex = -1;
+        for (int i = 0; i < tokens.size(); i++) {
+            PathParser.Token token = tokens.get(i);
+            if (!token.simple() || (token.segment() instanceof PathSegment.Index index && index.index() < 0)) {
+                lastComplex = i;
+                if (token.expression().equals("..") && i + 1 < tokens.size()) lastComplex = ++i;
             }
-            // End of the pattern if any
-            if (from < path.length()) {
-                regexp.append("\\Q").append(path.substring(from)).append("\\E");
-            }
-            pattern = Pattern.compile(regexp.toString());
+        }
+        if (lastComplex < 0) {
+            // Plain paths historically also accept a literal root property named "$".
+            List<List<PathSegment>> prefixes =
+                    tokens.isEmpty() ? List.of(List.of()) : List.of(List.of(), List.of(new PathSegment.Property("$")));
+            return new PatternMatcher(prefixes, tokens, false);
         }
 
-        @Override
-        boolean matches(String pathToMatch) {
-            return pattern.matcher(pathToMatch).matches()
-                    || (path.startsWith("$.")
-                            && pattern.matcher("$." + pathToMatch).matches())
-                    || (path.startsWith("$[")
-                            && pattern.matcher("$" + pathToMatch).matches());
-        }
+        // Resolve only the selecting prefix against actual. The trailing path can match a missing child.
+        int suffixStart = lastComplex + 1;
+        String prefix = suffixStart == tokens.size()
+                ? expression
+                : expression.substring(0, tokens.get(suffixStart).start());
+        List<List<PathSegment>> parents = resolve(prefix, document);
+        return new PatternMatcher(parents, tokens.subList(suffixStart, tokens.size()), false);
     }
 
-    private static class AggregatePathMatcher extends PathMatcher {
+    private static PathMatcher legacy(String expression) {
+        String regex = java.util.Arrays.stream(expression.split(java.util.regex.Pattern.quote("[*]"), -1))
+                .map(java.util.regex.Pattern::quote)
+                .collect(Collectors.joining("\\[\\d+\\]"));
+        var pattern = java.util.regex.Pattern.compile(regex);
+        return new PathMatcher() {
+            @Override
+            boolean matches(Path path) {
+                return pattern.matcher(path.getFullPath()).matches();
+            }
+        };
+    }
 
-        private final Collection<PathMatcher> pathMatchers;
+    private static List<List<PathSegment>> resolve(String expression, Node document) {
+        if (document.isMissingNode() || document.isNull()) return List.of();
+        var configuration = com.jayway.jsonpath.Configuration.builder()
+                .options(Option.AS_PATH_LIST, Option.SUPPRESS_EXCEPTIONS)
+                .build();
+        List<String> matches =
+                JsonPath.using(configuration).parse(document.getValue()).read(expression);
+        return matches.stream().map(PathParser::address).toList();
+    }
 
-        private AggregatePathMatcher(Collection<PathMatcher> pathMatchers) {
-            this.pathMatchers = pathMatchers;
+    private static final class PatternMatcher extends PathMatcher {
+        private final Set<List<PathSegment>> prefixes;
+        private final List<PathParser.Token> steps;
+        private final boolean arrayWildcardsOnly;
+
+        private PatternMatcher(
+                List<List<PathSegment>> prefixes, List<PathParser.Token> steps, boolean arrayWildcardsOnly) {
+            this.prefixes = prefixes.stream().map(List::copyOf).collect(Collectors.toUnmodifiableSet());
+            this.steps = List.copyOf(steps);
+            this.arrayWildcardsOnly = arrayWildcardsOnly;
         }
 
         @Override
-        boolean matches(String path) {
-            return pathMatchers.stream().anyMatch(pm -> pm.matches(path));
+        boolean matches(Path path) {
+            List<PathSegment> address = path.address();
+            int prefixLength = address.size() - steps.size();
+            if (prefixLength < 0 || !prefixes.contains(address.subList(0, prefixLength))) return false;
+            for (int i = 0; i < steps.size(); i++) {
+                PathParser.Token step = steps.get(i);
+                PathSegment actual = address.get(prefixLength + i);
+                if (step.wildcard()) {
+                    if (arrayWildcardsOnly && !(actual instanceof PathSegment.Index)) return false;
+                } else if (!actual.equals(step.segment())) return false;
+            }
+            return true;
         }
     }
 }

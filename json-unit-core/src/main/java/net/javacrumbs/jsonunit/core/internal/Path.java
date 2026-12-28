@@ -15,30 +15,36 @@
  */
 package net.javacrumbs.jsonunit.core.internal;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import org.jspecify.annotations.NullMarked;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-@NullMarked
+/** A node address, its relative navigation, and the original actual document. */
 public final class Path {
     private final String path;
-
     private final String pathPrefix;
+    private final List<PathSegment> address;
+    private final List<PathSegment> navigation;
+    private final @Nullable Node document;
+    private final List<Path> selectedElements;
 
-    private static final Pattern arrayPattern = Pattern.compile("(.*)\\[(-?\\d+)]");
-
-    /**
-     * We need to ignore "\." when splitting path.
-     */
-    private static final Pattern dotWithPreviousChar = Pattern.compile("[^\\\\]\\.");
-
-    private Path(String path, String pathPrefix) {
+    private Path(
+            String path,
+            String pathPrefix,
+            List<PathSegment> address,
+            List<PathSegment> navigation,
+            @Nullable Node document,
+            List<Path> selectedElements) {
         this.path = path;
         this.pathPrefix = pathPrefix;
+        this.address = List.copyOf(address);
+        this.navigation = List.copyOf(navigation);
+        this.document = document;
+        this.selectedElements = List.copyOf(selectedElements);
     }
 
     public static Path root() {
-        return create("", "");
+        return create("");
     }
 
     public static Path create(String path) {
@@ -46,15 +52,65 @@ public final class Path {
     }
 
     public static Path create(String path, String pathPrefix) {
-        return new Path(path, pathPrefix);
+        List<PathSegment> navigation = PathParser.plain(path);
+        return new Path(
+                path, pathPrefix, concat(PathParser.plain(pathPrefix), navigation), navigation, null, List.of());
     }
 
     public Path copy(String newPath) {
-        return new Path(newPath, pathPrefix);
+        return new Path(
+                newPath,
+                pathPrefix,
+                concat(address.subList(0, address.size() - navigation.size()), PathParser.plain(newPath)),
+                PathParser.plain(newPath),
+                document,
+                List.of());
     }
 
     public Path asPrefix() {
-        return new Path("", getFullPath());
+        return new Path("", getFullPath(), address, List.of(), document, selectedElements);
+    }
+
+    public Path withDocument(Node actualDocument) {
+        return document == null
+                ? new Path(path, pathPrefix, address, navigation, actualDocument, selectedElements)
+                : this;
+    }
+
+    Node documentOr(Node actual) {
+        return document == null ? actual : document;
+    }
+
+    List<PathSegment> address() {
+        return address;
+    }
+
+    /** Preserves concrete source addresses when a JsonPath produces a projected array. */
+    public Path selected(String display, String expression, List<String> matches, boolean definite) {
+        List<Path> selected = matches.stream()
+                .map(match -> appendAddress(PathParser.address(match)))
+                .toList();
+        List<PathSegment> selectedAddress = address;
+        if (definite) {
+            if (!selected.isEmpty()) {
+                selectedAddress = selected.get(0).address;
+            } else {
+                List<PathParser.Token> tokens = PathParser.tokens(expression);
+                if (tokens.stream().allMatch(token -> token.segment() != null)) {
+                    selectedAddress = concat(address, PathParser.address(expression));
+                }
+            }
+        }
+        return new Path("", display, selectedAddress, List.of(), document, definite ? List.of() : selected);
+    }
+
+    private Path appendAddress(List<PathSegment> steps) {
+        Path result = this;
+        for (PathSegment step : steps) {
+            if (step instanceof PathSegment.Property property) result = result.toField(property.name());
+            else if (step instanceof PathSegment.Index index) result = result.toElement(index.index());
+        }
+        return result;
     }
 
     String getPath() {
@@ -62,48 +118,45 @@ public final class Path {
     }
 
     String getFullPath() {
-        if (pathPrefix.isEmpty()) {
-            return path;
-        } else if (path.startsWith("[")) {
-            return pathPrefix + path;
-        } else if (!path.isEmpty()) {
-            return pathPrefix + "." + path;
-        } else {
-            return pathPrefix;
-        }
+        if (pathPrefix.isEmpty()) return path;
+        if (path.startsWith("[")) return pathPrefix + path;
+        return path.isEmpty() ? pathPrefix : pathPrefix + "." + path;
     }
 
-    /**
-     * Construct path to a filed.
-     */
     Path toField(String name) {
-        if (isRoot()) {
-            return copy(name);
-        } else {
-            return copy(path + "." + name);
-        }
+        PathSegment segment = new PathSegment.Property(name);
+        return new Path(
+                path.isEmpty() ? name : path + "." + name,
+                pathPrefix,
+                concat(address, List.of(segment)),
+                concat(navigation, List.of(segment)),
+                document,
+                List.of());
     }
 
-    /**
-     * Constructs path to an array element.
-     */
     Path toElement(int i) {
-        return copy(path + "[" + i + "]");
+        PathSegment segment = new PathSegment.Index(i);
+        List<PathSegment> childAddress = i >= 0 && i < selectedElements.size()
+                ? selectedElements.get(i).address
+                : concat(address, List.of(segment));
+        return new Path(
+                path + "[" + i + "]",
+                pathPrefix,
+                childAddress,
+                concat(navigation, List.of(segment)),
+                document,
+                List.of());
     }
 
-    /**
-     * Constructs path to an array element length.
-     */
     Path length() {
         return toField("length()");
     }
 
     public Path to(String name) {
-        if (name.startsWith("[")) {
-            return copy(path + name);
-        } else {
-            return toField(name);
-        }
+        Path appended = appendAddress(PathParser.plain(name));
+        String display = path.isEmpty() || name.startsWith("[") ? path + name : path + "." + name;
+        return new Path(
+                display, pathPrefix, appended.address, appended.navigation, document, appended.selectedElements);
     }
 
     @Override
@@ -111,48 +164,21 @@ public final class Path {
         return getFullPath();
     }
 
-    /**
-     * Returns node with given path.
-     */
     Node getNode(Node root) {
-        if (isRoot()) {
-            return root;
-        }
-
-        Node startNode = root;
-        Matcher pathMatcher = dotWithPreviousChar.matcher(path);
-        int pos = 0;
-        while (pathMatcher.find()) {
-            String step = path.substring(pos, pathMatcher.end() - 1);
-            pos = pathMatcher.end();
-            startNode = doStep(step, startNode);
-        }
-        startNode = doStep(path.substring(pos), startNode);
-        return startNode;
-    }
-
-    private boolean isRoot() {
-        return path.isEmpty();
-    }
-
-    private static Node doStep(String step, Node startNode) {
-        // this regexp translates to \\\. which is find one backspace following by a dot
-        step = step.replaceAll("\\\\\\.", ".");
-        Matcher matcher = arrayPattern.matcher(step);
-        if (!matcher.matches()) {
-            startNode = startNode.get(step);
-        } else {
-            if (!matcher.group(1).isEmpty()) {
-                startNode = startNode.get(matcher.group(1));
-            }
-
-            int index = Integer.parseInt(matcher.group(2));
-            if (index < 0) {
-                startNode = startNode.element(startNode.size() + index);
-            } else {
-                startNode = startNode.element(index);
+        Node node = root;
+        for (PathSegment step : navigation) {
+            if (step instanceof PathSegment.Property property) {
+                node = node.get(property.name());
+            } else if (step instanceof PathSegment.Index index) {
+                node = node.element(index.index() < 0 ? node.size() + index.index() : index.index());
             }
         }
-        return startNode;
+        return node;
+    }
+
+    private static <T> List<T> concat(List<T> first, List<T> second) {
+        List<T> result = new ArrayList<>(first);
+        result.addAll(second);
+        return List.copyOf(result);
     }
 }

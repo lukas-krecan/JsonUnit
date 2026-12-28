@@ -81,9 +81,14 @@ class ComparisonMatrix {
         this.actualElements = actualElements;
     }
 
-    ComparisonMatrix(List<Node> expectedElements, List<Node> actualElements, Path path, Configuration configuration) {
+    ComparisonMatrix(
+            List<Node> expectedElements,
+            List<Node> actualElements,
+            Path path,
+            Configuration configuration,
+            ComparisonPlan comparisonPlan) {
         this(
-                generateEqualElements(expectedElements, actualElements, path, configuration),
+                generateEqualElements(expectedElements, actualElements, path, configuration, comparisonPlan),
                 0,
                 new Integer[expectedElements.size()],
                 new ArrayList<>(),
@@ -93,7 +98,11 @@ class ComparisonMatrix {
     }
 
     private static List<List<Integer>> generateEqualElements(
-            List<Node> expectedElements, List<Node> actualElements, Path path, Configuration configuration) {
+            List<Node> expectedElements,
+            List<Node> actualElements,
+            Path path,
+            Configuration configuration,
+            ComparisonPlan comparisonPlan) {
         List<List<Integer>> equalElements = new ArrayList<>(actualElements.size());
 
         // Compare every actual element to every expected element before resolving any pairings.
@@ -103,7 +112,7 @@ class ComparisonMatrix {
 
             for (int j = 0; j < expectedElements.size(); j++) {
                 Node expected = expectedElements.get(j);
-                boolean similar = isSimilar(path, configuration, expected, actual, i);
+                boolean similar = isSimilar(path, configuration, expected, actual, i, comparisonPlan);
                 if (similar) {
                     actualIsEqualTo.add(j);
                 }
@@ -114,15 +123,17 @@ class ComparisonMatrix {
         return equalElements;
     }
 
-    private static boolean isSimilar(Path path, Configuration configuration, Node expected, Node actual, int i) {
+    private static boolean isSimilar(
+            Path path, Configuration configuration, Node expected, Node actual, int i, ComparisonPlan comparisonPlan) {
         Diff diff = new Diff(
                 expected,
                 actual,
-                Path.create("", path.toElement(i).getFullPath()),
+                path.toElement(i).asPrefix(),
                 configuration.withDifferenceListener(dummyDifferenceListener()).withOptions(FAIL_FAST),
                 NULL_LOGGER,
                 NULL_LOGGER,
-                DEFAULT_DIFFERENCE_STRING);
+                DEFAULT_DIFFERENCE_STRING,
+                comparisonPlan);
 
         return diff.similar();
     }

@@ -26,4 +26,8 @@ public interface JsonSource {
     String getPathPrefix();
 
     List<String> getMatchingPaths();
+
+    default Path getComparisonPath() {
+        return Path.create("", getPathPrefix());
+    }
 }

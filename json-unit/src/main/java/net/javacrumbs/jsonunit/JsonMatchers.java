@@ -17,8 +17,8 @@ package net.javacrumbs.jsonunit;
 
 import static java.util.Objects.requireNonNull;
 import static net.javacrumbs.jsonunit.core.internal.Diff.createInternal;
+import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getComparisonPath;
 import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getNode;
-import static net.javacrumbs.jsonunit.core.internal.JsonUtils.getPathPrefix;
 import static net.javacrumbs.jsonunit.core.internal.JsonUtils.nodeAbsent;
 
 import java.math.BigDecimal;
@@ -135,7 +135,7 @@ public class JsonMatchers {
         abstract boolean doMatch(Object item);
 
         Path getPath() {
-            return Path.create(path, getPathPrefix(actual));
+            return getComparisonPath(actual).to(path);
         }
     }
 

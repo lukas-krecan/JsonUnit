@@ -13,8 +13,6 @@ import net.javacrumbs.jsonunit.core.internal.JsonUtils
 import net.javacrumbs.jsonunit.core.internal.JsonUtils.getPathPrefix
 import net.javacrumbs.jsonunit.core.internal.Node
 import net.javacrumbs.jsonunit.core.internal.Node.NodeType
-import net.javacrumbs.jsonunit.core.internal.Path
-import net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils
 import net.javacrumbs.jsonunit.jsonpath.JsonPathAdapter
 
 /**
@@ -29,10 +27,8 @@ fun equalJson(expected: Any?, configuration: Configuration = default()): Matcher
 }
 
 private fun match(actual: Any?, configuration: Configuration, expected: Any?): MatcherResult {
-    val originalJson = if (actual is JsonSourceWrapper) actual.originalJson else actual
     val resolvedJson = actual.resolveJson()
-    val config = InternalJsonPathUtils.resolveJsonPaths(originalJson, configuration)
-    val diff = Diff.create(expected, resolvedJson, "actual", Path.create("", getPathPrefix(resolvedJson)), config)
+    val diff = Diff.create(expected, resolvedJson, "actual", JsonUtils.getComparisonPath(resolvedJson), configuration)
     return MatcherResult(diff.similar(), { diff.differences() }, { "Expected values to not match\n" })
 }
 

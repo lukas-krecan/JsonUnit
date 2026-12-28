@@ -1948,6 +1948,96 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void ignoredLiteralPropertyCanBeMissingWithoutIgnoringNestedProperty() {
+            assertThatJson("{\"a\":{\"b\":1}}").whenIgnoringPaths("$['a.b']").isEqualTo("{\"a\":{\"b\":1}, \"a.b\":2}");
+            assertThatThrownBy(() -> assertThatJson("{\"a.b\":1, \"a\":{\"b\":1}}")
+                            .whenIgnoringPaths("$['a.b']")
+                            .isEqualTo("{\"a.b\":2, \"a\":{\"b\":2}}"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("node \"a.b\"");
+        }
+
+        @Test
+        void quotedPropertiesRemainLiteral() {
+            assertThatJson("{\"a[0]\":1, \"*\":1, \"\":1, \"a\":[1]}")
+                    .whenIgnoringPaths("$['a[0]']", "$['*']", "$['']")
+                    .withTolerance(0.01)
+                    .isEqualTo("{\"a[0]\":2, \"*\":2, \"\":2, \"a\":[1]}");
+        }
+
+        @Test
+        void filterSelectsActualParentEvenWhenItsChildIsMissing() {
+            assertThatJson("{\"items\":[{\"kind\":\"book\"}, {\"kind\":\"film\", \"price\":5}]}")
+                    .whenIgnoringPaths("$.items[?(@.kind == 'book')].price")
+                    .withTolerance(0.01)
+                    .isEqualTo("{\"items\":[{\"kind\":\"book\", \"price\":3}, {\"kind\":\"film\", \"price\":5}]}");
+            assertThatThrownBy(() -> assertThatJson("[{\"kind\":\"film\"}]")
+                            .whenIgnoringPaths("$[?(@.kind == 'book')].price", "[*].kind")
+                            .isEqualTo("[{\"kind\":\"book\", \"price\":3}]"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("price");
+        }
+
+        @Test
+        void filterRulesKeepActualIndexesWhenIgnoringArrayOrder() {
+            assertThatJson("[{\"kind\":\"film\", \"price\":5}, {\"kind\":\"book\"}]")
+                    .whenIgnoringPaths("$[?(@.kind == 'book')].price")
+                    .when(IGNORING_ARRAY_ORDER)
+                    .isEqualTo("[{\"kind\":\"book\", \"price\":3}, {\"kind\":\"film\", \"price\":5}]");
+        }
+
+        @Test
+        void filterRulesUseOriginalDocumentAfterNavigation() {
+            assertThatJson("{\"items\":[{\"kind\":\"film\"}, {\"kind\":\"book\"}]}")
+                    .whenIgnoringPaths("$.items[?(@.kind == 'book')].price")
+                    .inPath("$.items[1]")
+                    .isEqualTo("{\"kind\":\"book\", \"price\":3}");
+            assertThatJson("{\"items\":[{\"kind\":\"film\"}, {\"kind\":\"book\"}]}")
+                    .whenIgnoringPaths("$.items[?(@.kind == 'book')].price")
+                    .inPath("$.items[?(@.kind == 'book')]")
+                    .isEqualTo("[{\"kind\":\"book\", \"price\":3}]");
+        }
+
+        @Test
+        void quotedNavigationPreservesAddressSegments() {
+            assertThatJson("{\"a.b\":{\"c.d\":1}, \"a\":{\"b\":2}}")
+                    .whenIgnoringPaths("$['a.b']['c.d']")
+                    .inPath("$['a.b']")
+                    .isEqualTo("{\"c.d\":2}");
+        }
+
+        @Test
+        void configurationKeepsOriginalSelectorsAndCanBeReused() {
+            String selector = "$[?(@['some key']==1)].b";
+            var configuration =
+                    net.javacrumbs.jsonunit.core.Configuration.empty().whenIgnoringPaths(selector);
+            var assertion = assertThatJson("[{\"some key\":1, \"b\":1}]")
+                    .withConfiguration(ignored -> configuration)
+                    .withTolerance(0.01);
+            assertion
+                    .withConfiguration(current -> {
+                        assertThat(current.getPathsToBeIgnored()).containsExactly(selector);
+                        return current;
+                    })
+                    .isEqualTo("[{\"some key\":1, \"b\":2}]");
+            assertThatJson("[{\"some key\":0, \"b\":1}, {\"some key\":1}]")
+                    .withConfiguration(ignored -> configuration)
+                    .isEqualTo("[{\"some key\":0, \"b\":1}, {\"some key\":1, \"b\":2}]");
+        }
+
+        @Test
+        void pathOptionsUseStructuredSelectors() {
+            assertThatJson("{\"a.b\":1, \"a\":{\"b\":2}}")
+                    .when(path("$['a.b']"), then(IGNORING_VALUES))
+                    .isEqualTo("{\"a.b\":99, \"a\":{\"b\":2}}");
+            assertThatThrownBy(() -> assertThatJson("{\"a.b\":1, \"a\":{\"b\":2}}")
+                            .when(path("$['a.b']"), then(IGNORING_VALUES))
+                            .isEqualTo("{\"a.b\":99, \"a\":{\"b\":3}}"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("node \"a.b\"");
+        }
+
+        @Test
         void ignoredJsonPathMissingInActualValue() {
             assertThatJson("{\"a\":1}").whenIgnoringPaths("$.b").isEqualTo("{\"a\":1, \"b\":2}");
             assertThatJson("{\"a\":1}").whenIgnoringPaths("$['b']").isEqualTo("{\"a\":1, \"b\":2}");

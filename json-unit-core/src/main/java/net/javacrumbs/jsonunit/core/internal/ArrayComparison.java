@@ -24,8 +24,13 @@ class ArrayComparison {
     private final List<Node> actualElements;
     private final List<Node> expectedElements;
 
-    ArrayComparison(List<Node> expectedElements, List<Node> actualElements, Path path, Configuration configuration) {
-        comparisonMatrix = new ComparisonMatrix(expectedElements, actualElements, path, configuration);
+    ArrayComparison(
+            List<Node> expectedElements,
+            List<Node> actualElements,
+            Path path,
+            Configuration configuration,
+            ComparisonPlan comparisonPlan) {
+        comparisonMatrix = new ComparisonMatrix(expectedElements, actualElements, path, configuration, comparisonPlan);
         this.actualElements = actualElements;
         this.expectedElements = expectedElements;
     }

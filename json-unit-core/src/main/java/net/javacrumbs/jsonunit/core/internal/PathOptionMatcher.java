@@ -13,18 +13,18 @@ class PathOptionMatcher {
      */
     private final boolean added;
 
-    private PathOptionMatcher(Collection<String> paths, Option option, boolean added) {
-        this.pathMatcher = PathMatcher.create(paths);
+    private PathOptionMatcher(Collection<String> paths, Option option, boolean added, Node document) {
+        this.pathMatcher = PathMatcher.create(paths, document);
         this.option = option;
         this.added = added;
     }
 
-    static Stream<PathOptionMatcher> createMatchersFromPathOption(PathOption pathOption) {
+    static Stream<PathOptionMatcher> createMatchersFromPathOption(PathOption pathOption, Node document) {
         return pathOption.getOptions().stream()
-                .map(option -> new PathOptionMatcher(pathOption.getPaths(), option, pathOption.isIncluded()));
+                .map(option -> new PathOptionMatcher(pathOption.getPaths(), option, pathOption.isIncluded(), document));
     }
 
-    public boolean matches(String path) {
+    public boolean matches(Path path) {
         return pathMatcher.matches(path);
     }
 

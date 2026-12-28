@@ -17,7 +17,6 @@ package net.javacrumbs.jsonunit;
 
 import static net.javacrumbs.jsonunit.core.internal.Diff.create;
 import static net.javacrumbs.jsonunit.core.internal.JsonUtils.nodeAbsent;
-import static net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils.resolveJsonPaths;
 import static net.javacrumbs.jsonunit.jsonpath.JsonPathAdapter.inPath;
 
 import java.math.BigDecimal;
@@ -81,7 +80,7 @@ public class JsonAssert {
      */
     public static void assertJsonPartEquals(
             @Nullable Object expected, @Nullable Object fullJson, String path, Configuration configuration) {
-        Diff diff = create(expected, path(fullJson, path), FULL_JSON, ROOT, resolveJsonPaths(fullJson, configuration));
+        Diff diff = create(expected, path(fullJson, path), FULL_JSON, ROOT, configuration);
         diff.failIfDifferent();
     }
 
@@ -121,7 +120,7 @@ public class JsonAssert {
      */
     public static void assertJsonPartNotEquals(
             Object expected, Object fullJson, String path, Configuration configuration) {
-        Diff diff = create(expected, path(fullJson, path), FULL_JSON, ROOT, resolveJsonPaths(fullJson, configuration));
+        Diff diff = create(expected, path(fullJson, path), FULL_JSON, ROOT, configuration);
         if (diff.similar()) {
             if (ROOT.equals(path)) {
                 doFail("Expected different values but the values were equal.");

@@ -17,14 +17,9 @@ package net.javacrumbs.jsonunit.jsonpath;
 
 import static com.jayway.jsonpath.JsonPath.using;
 
-import com.jayway.jsonpath.Option;
 import com.jayway.jsonpath.PathNotFoundException;
-import java.util.Collection;
-import java.util.List;
-import java.util.stream.Stream;
 import net.javacrumbs.jsonunit.core.Configuration;
 import net.javacrumbs.jsonunit.core.internal.JsonUtils;
-import net.javacrumbs.jsonunit.core.internal.PathOption;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -32,41 +27,16 @@ import org.jspecify.annotations.Nullable;
 public class InternalJsonPathUtils {
     private InternalJsonPathUtils() {}
 
+    /**
+     * Compatibility entry point. Selectors are now resolved when the comparison is created.
+     * The configuration remains reusable across documents.
+     *
+     * @deprecated Comparison prepares selectors automatically.
+     */
+    @Deprecated
+    @SuppressWarnings("InlineMeSuggester")
     public static Configuration resolveJsonPaths(@Nullable Object json, Configuration configuration) {
-        Collection<String> pathsToBeIgnored = resolveJsonPaths(json, configuration.getPathsToBeIgnored());
-        List<PathOption> pathOptions = configuration.getPathOptions().stream()
-                .map(po -> {
-                    List<String> newPoPaths = resolveJsonPaths(json, po.getPaths());
-                    return po.withPaths(newPoPaths);
-                })
-                .toList();
-
-        return configuration.whenIgnoringPaths(pathsToBeIgnored).withPathOptions(pathOptions);
-    }
-
-    private static List<String> resolveJsonPaths(@Nullable Object json, Collection<String> paths) {
-        com.jayway.jsonpath.Configuration conf = com.jayway.jsonpath.Configuration.builder()
-                .options(Option.AS_PATH_LIST, Option.SUPPRESS_EXCEPTIONS)
-                .build();
-
-        return paths.stream()
-                .flatMap(path -> {
-                    if (path.startsWith("$")) {
-                        // Paths are resolved against the actual value. Keep the original path too, it may point to
-                        // a node that is only in the expected value.
-                        Stream<String> originalPath = Stream.of(fromBracketNotation(path));
-                        if (json == null) {
-                            return originalPath;
-                        }
-                        List<String> resolvedPaths = readValue(conf, json, path);
-                        return Stream.concat(
-                                originalPath, resolvedPaths.stream().map(InternalJsonPathUtils::fromBracketNotation));
-                    } else {
-                        return Stream.of(path);
-                    }
-                })
-                .distinct()
-                .toList();
+        return configuration;
     }
 
     @SuppressWarnings("TypeParameterUnusedInFormals")
@@ -82,6 +52,7 @@ public class InternalJsonPathUtils {
         }
     }
 
+    // Display formatting only. Matching uses structured addresses.
     static String fromBracketNotation(String path) {
         return path.replace("['", ".").replace("']", "");
     }

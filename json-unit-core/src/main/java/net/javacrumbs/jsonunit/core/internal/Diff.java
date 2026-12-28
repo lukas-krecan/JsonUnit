@@ -54,7 +54,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import net.javacrumbs.jsonunit.core.Configuration;
 import net.javacrumbs.jsonunit.core.Option;
 import net.javacrumbs.jsonunit.core.internal.ArrayComparison.ComparisonResult;
@@ -94,8 +93,7 @@ public class Diff {
     private final Path startPath;
     private boolean compared = false;
     private final Configuration configuration;
-    private final PathMatcher pathsToBeIgnored;
-    private final Map<Option, List<PathOptionMatcher>> specificPathOptions;
+    private final ComparisonPlan comparisonPlan;
 
     private final JsonUnitLogger diffLogger;
     private final JsonUnitLogger valuesLogger;
@@ -109,16 +107,33 @@ public class Diff {
             JsonUnitLogger diffLogger,
             JsonUnitLogger valuesLogger,
             String differenceString) {
+        this(
+                expected,
+                actual,
+                startPath,
+                configuration,
+                diffLogger,
+                valuesLogger,
+                differenceString,
+                new ComparisonPlan(configuration, startPath.documentOr(actual)));
+    }
+
+    Diff(
+            Node expected,
+            Node actual,
+            Path startPath,
+            Configuration configuration,
+            JsonUnitLogger diffLogger,
+            JsonUnitLogger valuesLogger,
+            String differenceString,
+            ComparisonPlan comparisonPlan) {
         this.expectedRoot = expected;
         this.actualRoot = actual;
         this.startPath = startPath;
         this.configuration = configuration;
         this.diffLogger = diffLogger;
         this.valuesLogger = valuesLogger;
-        this.pathsToBeIgnored = PathMatcher.create(configuration.getPathsToBeIgnored());
-        this.specificPathOptions = configuration.getPathOptions().stream()
-                .flatMap(PathOptionMatcher::createMatchersFromPathOption)
-                .collect(Collectors.groupingBy(PathOptionMatcher::getOption));
+        this.comparisonPlan = comparisonPlan;
         this.differenceString = differenceString;
     }
 
@@ -128,11 +143,12 @@ public class Diff {
             String actualName,
             String path,
             Configuration configuration) {
-        if (actual instanceof JsonSource jsonSource) {
-            return create(expected, actual, actualName, Path.create(path, jsonSource.getPathPrefix()), configuration);
-        } else {
-            return create(expected, actual, actualName, Path.create(path, ""), configuration);
-        }
+        return create(
+                expected,
+                actual,
+                actualName,
+                JsonUtils.getComparisonPath(actual).to(path),
+                configuration);
     }
 
     public static Diff create(
@@ -151,10 +167,11 @@ public class Diff {
             Path path,
             Configuration configuration,
             String differenceString) {
+        Node actualNode = convertToJson(actual, actualName, false);
         return new Diff(
                 convertToJson(quoteIfNeeded(expected), "expected", true),
-                convertToJson(actual, actualName, false),
-                path,
+                actualNode,
+                path.withDocument(actualNode),
                 configuration,
                 DEFAULT_DIFF_LOGGER,
                 DEFAULT_VALUE_LOGGER,
@@ -295,15 +312,7 @@ public class Diff {
     }
 
     private boolean hasOption(Path path, Option option) {
-        boolean hasOption = configuration.getOptions().contains(option);
-        if (specificPathOptions.containsKey(option)) {
-            for (PathOptionMatcher matcher : specificPathOptions.get(option)) {
-                if (matcher.matches(path.getFullPath())) {
-                    hasOption = matcher.isAdded();
-                }
-            }
-        }
-        return hasOption;
+        return comparisonPlan.hasOption(path, option, configuration);
     }
 
     private static String appendKeysToPrefix(Iterable<String> keys, Path prefix) {
@@ -442,7 +451,7 @@ public class Diff {
     }
 
     private boolean shouldIgnorePath(Path fieldPath) {
-        return pathsToBeIgnored.matches(fieldPath.getFullPath());
+        return comparisonPlan.ignores(fieldPath);
     }
 
     private boolean checkMatcher(Context context) {
@@ -708,7 +717,8 @@ public class Diff {
 
     private ComparisonResult compareArraysIgnoringOrder(
             List<Node> expectedElements, List<Node> actualElements, Path path) {
-        return new ArrayComparison(expectedElements, actualElements, path, configuration).compareArraysIgnoringOrder();
+        return new ArrayComparison(expectedElements, actualElements, path, configuration, comparisonPlan)
+                .compareArraysIgnoringOrder();
     }
 
     private boolean failOnExtraArrayItems(Path path) {

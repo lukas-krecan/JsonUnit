@@ -24,9 +24,12 @@ import static net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils.fromBracket
 import static net.javacrumbs.jsonunit.jsonpath.InternalJsonPathUtils.readValue;
 
 import com.jayway.jsonpath.EvaluationListener;
+import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.PathNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
+import net.javacrumbs.jsonunit.core.internal.JsonUtils;
+import net.javacrumbs.jsonunit.core.internal.Path;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,13 +39,24 @@ public final class JsonPathAdapter {
     private JsonPathAdapter() {}
 
     public static Object inPath(@Nullable Object json, String path) {
+        var current = JsonUtils.convertToJson(json, "actual");
+        Path parent = JsonUtils.getComparisonPath(json).withDocument(current);
+        boolean definite = JsonPath.compile(path).isDefinite();
+        String display = concatJsonPaths(json, path);
+        if (json == null) {
+            return jsonSource(missingNode(), parent.selected(display, path, List.of(), definite), List.of());
+        }
         try {
             MatchRecordingListener recordingListener = new MatchRecordingListener();
-            Object value = readValue(defaultConfiguration().addEvaluationListeners(recordingListener), json, path);
+            Object value = readValue(defaultConfiguration().addEvaluationListeners(recordingListener), current, path);
             return jsonSource(
-                    wrapDeserializedObject(value), concatJsonPaths(json, path), recordingListener.getMatchingPaths());
+                    wrapDeserializedObject(value),
+                    parent.selected(display, path, recordingListener.getMatchingPaths(), definite),
+                    recordingListener.getMatchingPaths().stream()
+                            .map(InternalJsonPathUtils::fromBracketNotation)
+                            .toList());
         } catch (PathNotFoundException e) {
-            return jsonSource(missingNode(), concatJsonPaths(json, path));
+            return jsonSource(missingNode(), parent.selected(display, path, List.of(), definite), List.of());
         }
     }
 
@@ -66,7 +80,9 @@ public final class JsonPathAdapter {
 
         @Override
         public EvaluationContinuation resultFound(FoundResult foundResult) {
-            matchingPaths.add(fromBracketNotation(foundResult.path()));
+            if (foundResult.path().startsWith("$")) {
+                matchingPaths.add(foundResult.path());
+            }
             return EvaluationContinuation.CONTINUE;
         }
 

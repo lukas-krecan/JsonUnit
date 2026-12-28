@@ -85,7 +85,15 @@ public class JsonUtils {
     }
 
     public static Object jsonSource(Object json, String pathPrefix, List<String> matchingPaths) {
-        return new DefaultJsonSource(json, pathPrefix, matchingPaths);
+        return jsonSource(json, Path.create("", pathPrefix), matchingPaths);
+    }
+
+    public static Object jsonSource(Object json, Path path, List<String> matchingPaths) {
+        return new DefaultJsonSource(json, path, matchingPaths);
+    }
+
+    public static Path getComparisonPath(@Nullable Object json) {
+        return json instanceof JsonSource source ? source.getComparisonPath() : Path.root();
     }
 
     public static String getPathPrefix(@Nullable Object json) {
@@ -207,12 +215,12 @@ public class JsonUtils {
 
     private static class DefaultJsonSource implements JsonSource {
         private final Object json;
-        private final String pathPrefix;
+        private final Path path;
         private final List<String> matchingPaths;
 
-        private DefaultJsonSource(Object json, String pathPrefix, List<String> matchingPaths) {
+        private DefaultJsonSource(Object json, Path path, List<String> matchingPaths) {
             this.json = json;
-            this.pathPrefix = pathPrefix;
+            this.path = path;
             this.matchingPaths = matchingPaths;
         }
 
@@ -223,7 +231,12 @@ public class JsonUtils {
 
         @Override
         public String getPathPrefix() {
-            return pathPrefix;
+            return path.toString();
+        }
+
+        @Override
+        public Path getComparisonPath() {
+            return path;
         }
 
         @Override
@@ -233,7 +246,7 @@ public class JsonUtils {
 
         @Override
         public String toString() {
-            return "JSON in path \"" + pathPrefix + "\"";
+            return "JSON in path \"" + path + "\"";
         }
     }
 }
