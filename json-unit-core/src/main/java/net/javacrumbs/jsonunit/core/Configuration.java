@@ -193,6 +193,20 @@ public class Configuration {
                 numberComparator);
     }
 
+    /**
+     * Makes JsonUnit ignore the specified paths in the actual value. If a path matches,
+     * it is completely ignored. It may be missing, null, or have any value.
+     * <p>
+     * APIs that support JsonPath evaluate paths starting with {@code $} against the
+     * actual value only. The expression is never evaluated against the expected value.
+     * All matching paths are ignored.
+     * <p>
+     * For example, {@code $.store.book[?(@.price < 10)]} selects books using their
+     * prices in the actual value.
+     * <p>
+     * Other paths are treated as legacy paths and ignored even if they do not match
+     * anything in the actual value. The {@code [*]} placeholder matches any array index.
+     */
     public Configuration whenIgnoringPaths(Collection<String> pathsToBeIgnored) {
         return new Configuration(
                 tolerance,
@@ -206,11 +220,18 @@ public class Configuration {
     }
 
     /**
-     * Makes JsonUnit ignore the specified paths in the actual value. If the path matches,
-     * it's completely ignored. It may be missing, null or have any value
-     *
-     *
-     * @see ConfigurationWhen#thenIgnore
+     * Makes JsonUnit ignore the specified paths in the actual value. If a path matches,
+     * it is completely ignored. It may be missing, null, or have any value.
+     * <p>
+     * APIs that support JsonPath evaluate paths starting with {@code $} against the
+     * actual value only. The expression is never evaluated against the expected value.
+     * All matching paths are ignored.
+     * <p>
+     * For example, {@code $.store.book[?(@.price < 10)]} selects books using their
+     * prices in the actual value.
+     * <p>
+     * Other paths are treated as legacy paths and ignored even if they do not match
+     * anything in the actual value. The {@code [*]} placeholder matches any array index.
      */
     public Configuration whenIgnoringPaths(String... pathsToBeIgnored) {
         return whenIgnoringPaths(asList(pathsToBeIgnored));

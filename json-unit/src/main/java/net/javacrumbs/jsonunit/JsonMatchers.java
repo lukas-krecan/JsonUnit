@@ -188,8 +188,7 @@ public class JsonMatchers {
         }
 
         /**
-         * Makes JsonUnit ignore the specified paths in the actual value. If the path matches,
-         * it's completely ignored. It may be missing, null or have any value
+         * {@inheritDoc}
          */
         @Override
         public ConfigurableJsonMatcher<T> whenIgnoringPaths(String... paths) {
