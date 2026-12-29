@@ -15,26 +15,26 @@ public class ConfigurationWhen {
     private ConfigurationWhen() {}
 
     /**
-     * Adds path conditions. Examples:
+     * Selects a path for actions such as {@link #then}, {@link #thenNot}, or {@link #thenIgnore}.
+     * See {@link PathsParam} for path syntax and JsonPath evaluation.
      *
-     * <ul>
-     *   <li>Ignore order for [*].a: <code>when(path("[*].a"), then(IGNORING_ARRAY_ORDER))`</code></li>
-     *   <li>Fully ignore multiple paths: <code>when(paths("[*].b", "[*].c"), thenIgnore())`</code></li>
-     *   <li>Ignore array order for every path except [*].b: <code>when(IGNORING_ARRAY_ORDER).when(path("[*].b"), thenNot(IGNORING_ARRAY_ORDER))</code></li>
-     * </ul>
-     *
-     * @see #then
-     * @see #thenNot
-     * @see #thenIgnore
+     * @see #paths
      */
     public static PathsParam path(String path) {
         return new PathsParam(path);
     }
 
+    /**
+     * Selects multiple paths for the same actions.
+     * See {@link PathsParam} for path syntax and JsonPath evaluation.
+     */
     public static PathsParam paths(String... paths) {
         return new PathsParam(paths);
     }
 
+    /**
+     * Selects the root of the JSON value.
+     */
     public static PathsParam rootPath() {
         return path("");
     }
@@ -43,11 +43,13 @@ public class ConfigurationWhen {
      * Applies specified options to the object. Use {@link #thenNot} to explicitly remove options from the path.
      * <br/>
      * When passing a path, options {@link Option#TREATING_NULL_AS_ABSENT} and {@link Option#IGNORING_VALUES} expect
-     * paths to the field which supposed to be treated as absent or value-ignored.
-     * Example: <code>when(path("a.b"), then(TREATING_NULL_AS_ABSENT))</code> for JSON of <code>{"a": 1, "b": null}</code>.
+     * paths to the fields that should be treated as absent or have their values ignored.
+     * Example: {@code when(path("a.b"), then(TREATING_NULL_AS_ABSENT))} for JSON
+     * {@code {"a": {"b": null}}}.
      * <br/>
-     * For any other option specify the path to an object with ignorable child fields, or path to an array:
-     * <code>when(path("a.array"), then(IGNORING_ARRAY_ORDER))</code> for <code>{"a": {"array": [1, 2, 3]}}</code>
+     * For other options, specify the path to the object or array the option applies to.
+     * For example, {@code when(path("a.array"), then(IGNORING_ARRAY_ORDER))} applies to
+     * {@code {"a": {"array": [1, 2, 3]}}}.
      *
      */
     public static ApplicableForPath then(Option first, Option... next) {
@@ -63,12 +65,26 @@ public class ConfigurationWhen {
     }
 
     /**
-     * Marks that the object should be ignored.
+     * Ignores the selected paths completely, as in
+     * {@code when(paths("[*].b", "[*].c"), thenIgnore())}.
+     * See {@link PathsParam} for path syntax and JsonPath evaluation.
      */
     public static ApplicableForPath thenIgnore() {
         return new IgnoredParam();
     }
 
+    /**
+     * Paths to which actions are applied. Create an instance with {@link ConfigurationWhen#path(String)},
+     * {@link ConfigurationWhen#paths(String...)} or {@link ConfigurationWhen#rootPath()}.
+     * <p>
+     * Legacy paths can use {@code [*]} to match any array index. In APIs that support
+     * JsonPath, paths starting with {@code $} are evaluated against the actual value only.
+     * They are never evaluated against the expected value. The resulting paths determine
+     * where the actions apply.
+     * <p>
+     * For example, {@code $.store.book[?(@.price < 10)]} selects books using their prices
+     * in the actual value.
+     */
     public static class PathsParam {
         private final List<String> paths;
 

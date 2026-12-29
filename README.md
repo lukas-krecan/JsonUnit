@@ -567,6 +567,9 @@ Please note that if you use JsonPath, you should start the path to be ignored by
 `whenIgnoringPaths` and path-specific options is supported by AssertJ, JsonAssert, Spring and Kotest APIs. Hamcrest
 matchers support exact paths and array index placeholder as described above.
 
+JsonPath expressions are evaluated against the actual value only, never against the expected value.
+For example, `$.store.book[?(@.price < 10)]` selects books using their prices in the actual value.
+
 JsonPath with whenIgnoringPaths example:
 ```java
 // AssertJ API

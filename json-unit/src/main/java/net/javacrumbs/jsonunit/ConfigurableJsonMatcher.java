@@ -58,7 +58,11 @@ public interface ConfigurableJsonMatcher<T> extends Matcher<T> {
     ConfigurableJsonMatcher<T> withMatcher(String matcherName, Matcher<?> matcher);
 
     /**
-     * Sets paths to be ignored.
+     * Makes JsonUnit ignore the specified paths in the actual value. If a path matches,
+     * it is completely ignored. It may be missing, null, or have any value.
+     * <p>
+     * Hamcrest matchers support legacy paths, including the {@code [*]} placeholder
+     * for any array index. They do not resolve JsonPath expressions.
      */
     ConfigurableJsonMatcher<T> whenIgnoringPaths(String... paths);
 

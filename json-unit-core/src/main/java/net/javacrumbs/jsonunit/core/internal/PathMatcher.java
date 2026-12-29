@@ -20,13 +20,16 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-abstract class PathMatcher {
-    private static final PathMatcher EMPTY = new PathMatcher() {
-        @Override
-        boolean matches(String pathToMatch) {
-            return false;
-        }
-    };
+/**
+ * Matches paths against the paths encountered during comparison.
+ * <ol>
+ *     <li>SimplePathMatcher handles simple paths, including paths resolved from JsonPath
+ *     expressions against the actual JSON value.</li>
+ *     <li>ArrayWildcardMatcher handles legacy paths containing {@code [*]}.</li>
+ * </ol>
+ */
+abstract sealed class PathMatcher {
+    private static final PathMatcher EMPTY = new EmptyPathMatcher();
 
     abstract boolean matches(String pathToMatch);
 
@@ -46,7 +49,14 @@ abstract class PathMatcher {
         }
     }
 
-    private static class SimplePathMatcher extends PathMatcher {
+    private static final class EmptyPathMatcher extends PathMatcher {
+        @Override
+        boolean matches(String pathToMatch) {
+            return false;
+        }
+    }
+
+    private static final class SimplePathMatcher extends PathMatcher {
         private final String path;
 
         SimplePathMatcher(String path) {
@@ -62,10 +72,10 @@ abstract class PathMatcher {
     }
 
     /**
-     * Matches array[*].something to array[1].something. No need to match JsonPath here as this
-     * class is only used for legacy [*] patterns.
+     * Matches {@code array[*].something} to {@code array[1].something}.
+     * This class is used only for legacy {@code [*]} patterns.
      */
-    private static class ArrayWildcardMatcher extends PathMatcher {
+    private static final class ArrayWildcardMatcher extends PathMatcher {
         private final Pattern pattern;
 
         ArrayWildcardMatcher(String path) {
@@ -89,8 +99,7 @@ abstract class PathMatcher {
         }
     }
 
-    private static class AggregatePathMatcher extends PathMatcher {
-
+    private static final class AggregatePathMatcher extends PathMatcher {
         private final Collection<PathMatcher> pathMatchers;
 
         private AggregatePathMatcher(Collection<PathMatcher> pathMatchers) {
