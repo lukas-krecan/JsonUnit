@@ -1207,6 +1207,14 @@ public abstract class AbstractJsonAssertTest {
     }
 
     @Test
+    void arrayWildcardForPathIgnoringWithRootPrefix() {
+        assertJsonEquals(
+                "{\"root\":{\"array\":[{\"a\":1, \"b\":0},{\"a\":2, \"b\":0}]}}",
+                "{\"root\":{\"array\":[{\"a\":1, \"b\":2},{\"a\":2, \"b\":3}]}}",
+                JsonAssert.whenIgnoringPaths("$.root.array[*].b"));
+    }
+
+    @Test
     void arrayWildcardForPathIgnoringArrayOrder() {
         assertJsonEquals(
                 "[{\"a\":1, \"b\":0},{\"a\":2, \"b\":0}]",
