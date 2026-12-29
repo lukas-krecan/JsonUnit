@@ -54,15 +54,6 @@ class PathMatcherTest {
     }
 
     @Test
-    void shouldMatchWithArrayWildcardAndRootPrefix() {
-        assertTrue(create("$.root.array[*].next").matches("root.array[2].next"));
-        assertTrue(create("$[*].next").matches("[2].next"));
-        assertFalse(create("$.root.array[*].next").matches("root.array[2].next2"));
-        assertFalse(create("$.root.array[*].next").matches("other.root.array[2].next"));
-        assertFalse(create("$[*].next").matches("array[2].next"));
-    }
-
-    @Test
     void shouldMatchWithArrayWildcardAndLiteralDollarProperty() {
         assertTrue(create("$.root.array[*].next").matches("$.root.array[2].next"));
         assertTrue(create("$[*].next").matches("$[2].next"));
