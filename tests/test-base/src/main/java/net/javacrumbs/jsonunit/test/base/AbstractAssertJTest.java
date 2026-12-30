@@ -2198,6 +2198,15 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void shouldRequireNullFieldSpecifiedInExpectedJson() {
+            assertThatThrownBy(() -> assertThatJson("{\"test\":{\"a\":1}}")
+                            .when(TREATING_NULL_AS_ABSENT)
+                            .isEqualTo("{\"test\":{\"a\":1, \"b\": null}}"))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("missing: \"test.b\"");
+        }
+
+        @Test
         void shouldIgnoreExtraFields() {
             assertThatJson("{\"test\":{\"a\":1, \"b\":2, \"c\":3}}")
                     .when(IGNORING_EXTRA_FIELDS)
