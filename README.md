@@ -713,7 +713,7 @@ like [this](https://stackoverflow.com/a/66183629/277042).
 
 There are multiple options how you can configure the comparison
 
-**TREATING_NULL_AS_ABSENT** - fields with null values are equivalent to absent fields. For example, this test passes
+**TREATING_NULL_AS_ABSENT** - an object field with a null value in the actual JSON can be omitted from the expected JSON. A field explicitly set to null in the expected JSON must still be present in the actual JSON. For example, this test passes
 
 ```java
 assertThatJson("{\"test\":{\"a\":1, \"b\": null}}")
