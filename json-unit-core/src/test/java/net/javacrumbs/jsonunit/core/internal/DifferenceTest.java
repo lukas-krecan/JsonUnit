@@ -61,6 +61,38 @@ public class DifferenceTest {
     }
 
     @Test
+    void shouldKeepAnAlternativeMatchingWhenAnExtraItemIsIgnored() {
+        // 1 must match 0 so that 3 can match 2. Only 10 is extra.
+        Diff diff = Diff.create(
+                "[2, 0, 4]",
+                "[1, 3, 4, 10]",
+                "",
+                "",
+                commonConfig()
+                        .withOptions(IGNORING_ARRAY_ORDER, IGNORING_EXTRA_ARRAY_ITEMS)
+                        .withTolerance(1));
+
+        assertThat(diff.similar()).isTrue();
+        assertThat(listener.getDifferenceList()).isEmpty();
+    }
+
+    @Test
+    void shouldReportOnlyTheUnmatchedExtraItemWhenOrderIsIgnored() {
+        Diff diff = Diff.create(
+                "[2, 0, 4]",
+                "[1, 3, 4, 10]",
+                "",
+                "",
+                commonConfig().withOptions(IGNORING_ARRAY_ORDER).withTolerance(1));
+
+        assertThat(diff.similar()).isFalse();
+        assertThat(listener.getDifferenceList()).hasSize(1);
+        Difference difference = listener.getDifferenceList().get(0);
+        assertThat(difference.getType()).isEqualTo(EXTRA);
+        assertThat(difference.getActualPath()).isEqualTo("[3]");
+    }
+
+    @Test
     void shouldPreserveSharedMatchesWhenIgnoringExtraFieldsInUnorderedArrays() {
         Diff diff = Diff.create(
                 "[{\"a\": 1}, {\"b\": 2}, {\"c\": 3}]",

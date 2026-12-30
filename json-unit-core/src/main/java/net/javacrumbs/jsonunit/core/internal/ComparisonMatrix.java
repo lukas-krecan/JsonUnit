@@ -142,7 +142,7 @@ class ComparisonMatrix {
                         ComparisonMatrix copy = copy(i + 1);
                         copy.recordMatch(i, match);
                         copy = copy.compare();
-                        if (copy.isMatching()) {
+                        if (copy.matchesAllExpectedElements()) {
                             return copy;
                         }
                     }
@@ -260,8 +260,9 @@ class ComparisonMatrix {
         alreadyMatched.set(actualIndex);
     }
 
-    private boolean isMatching() {
-        return extra.isEmpty() && getMissing().isEmpty();
+    private boolean matchesAllExpectedElements() {
+        // Diff decides whether unmatched actual elements are allowed.
+        return getMissing().isEmpty();
     }
 
     List<Integer> getMissing() {
