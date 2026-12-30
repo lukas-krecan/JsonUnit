@@ -389,12 +389,21 @@ public class JsonAssert extends AbstractAssert<JsonAssert, Object> {
          * Makes JsonUnit ignore the specified paths in the actual value. If a path matches,
          * it is completely ignored. It may be missing, null, or have any value.
          * <p>
-         * Paths that start with {@code $} are treated as JsonPath expressions and evaluated
-         * against the actual value only. They are never evaluated against the expected
-         * value. All matching paths are ignored.
+         * APIs that support JsonPath evaluate paths starting with {@code $} against the
+         * actual value only. The expression is never evaluated against the expected value.
+         * All matching paths are ignored.
          * <p>
-         * For example, {@code $.store.book[?(@.price < 10)]} selects books using their
-         * prices in the actual value.
+         * For example, {@code $.store.book[0]} is evaluated against the actual document.
+         * If the element at the path is absent from the actual JSON, the path is not ignored,
+         * even if it is present in the expected JSON.
+         * <p>
+         * The reason is that more complex JSON paths, such as
+         * {@code $.store.book[?(@.price < 10)]}, only make sense when evaluated against the
+         * actual document. Otherwise, we would have to evaluate some JsonPaths only against
+         * the actual document and some against both documents.
+         * <p>
+         * To ignore the path regardless of its presence in the actual value, use the
+         * legacy path {@code store.book[0]}.
          * <p>
          * Other paths are treated as legacy paths and ignored even if they do not match
          * anything in the actual value. The {@code [*]} placeholder matches any array index.

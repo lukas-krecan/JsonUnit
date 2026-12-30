@@ -82,8 +82,15 @@ public class ConfigurationWhen {
      * They are never evaluated against the expected value. The resulting paths determine
      * where the actions apply.
      * <p>
-     * For example, {@code $.store.book[?(@.price < 10)]} selects books using their prices
-     * in the actual value.
+     * For example, {@code $.store.book[0]} selects no path if the first book is absent
+     * from the actual value, even if it is present in the expected value.
+     * <p>
+     * More complex JSON paths, such as {@code $.store.book[?(@.price < 10)]}, only make
+     * sense when evaluated against the actual document. Otherwise, some JsonPaths would
+     * have to be evaluated against the actual document only and some against both documents.
+     * <p>
+     * To ignore a path regardless of its presence in the actual value, use a legacy path
+     * such as {@code store.book[0]} with {@link ConfigurationWhen#thenIgnore()}.
      */
     public static class PathsParam {
         private final List<String> paths;

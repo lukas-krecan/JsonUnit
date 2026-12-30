@@ -568,7 +568,14 @@ Please note that if you use JsonPath, you should start the path to be ignored by
 matchers support exact paths and array index placeholder as described above.
 
 JsonPath expressions are evaluated against the actual value only, never against the expected value.
-For example, `$.store.book[?(@.price < 10)]` selects books using their prices in the actual value.
+For example, `$.store.book[0]` is evaluated against the actual document. If the element at the path
+is absent from the actual JSON, the path is not ignored, even if it is present in the expected JSON.
+
+The reason is that more complex JSON paths, such as `$.store.book[?(@.price < 10)]`, only make sense
+when evaluated against the actual document. Otherwise, some JsonPaths would have to be evaluated
+against the actual document only and some against both documents.
+
+To ignore a path regardless of its presence in the actual value, use a legacy path such as `store.book[0]`.
 
 JsonPath with whenIgnoringPaths example:
 ```java
