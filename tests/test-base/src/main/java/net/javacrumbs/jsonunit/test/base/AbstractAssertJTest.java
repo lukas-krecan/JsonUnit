@@ -2640,6 +2640,24 @@ public abstract class AbstractAssertJTest {
         }
 
         @Test
+        void withFailMessageShouldWorkForArray() {
+            assertThatThrownBy(() -> assertThatJson("[1]")
+                            .isArray()
+                            .withFailMessage("It's broken")
+                            .isEqualTo("[2]"))
+                    .hasMessage("It's broken");
+        }
+
+        @Test
+        void withFailMessageShouldWorkForObject() {
+            assertThatThrownBy(() -> assertThatJson("{\"a\": 1}")
+                            .isObject()
+                            .withFailMessage("It's broken")
+                            .isEqualTo("{\"a\": 2}"))
+                    .hasMessage("It's broken");
+        }
+
+        @Test
         void describedAsShouldWork() {
             assertThatThrownBy(() -> assertThatJson("{\"a\":{\"b\": 1}}")
                             .describedAs("It's broken")
