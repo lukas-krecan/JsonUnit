@@ -1,5 +1,17 @@
 Release notes
 =============
+## 6.5.0 (2026-12-31)
+* Add `jsonMatches` for Hamcrest assertions on the entire JSON document #1248 (thanks @charles-ycg)
+* Fix AssertJ `containsEntry` and `containsValue` for string values #1276 and `containsOnly` for null values #1278 (thanks @eduardo-afonsojr)
+* Fix key ordering in normalized differences for array elements after the first #1273 (thanks @sharanggupta)
+* Fix unordered array comparisons when the actual array contains extra items #1287 (thanks @ZhangBlossom)
+* Escape string values in normalized JSON differences #1280
+* Dependency updates
+
+## 6.4.1 (2026-11-21)
+* Fix `FAIL_FAST` for missing paths #1242 (thanks @Vineet829)
+* Dependency updates
+
 ## 6.4.0 (2026-10-22)
 * Support for [Array element expectations](https://github.com/lukas-krecan/JsonUnit#array-element-expectations)
 * Dependency updates
