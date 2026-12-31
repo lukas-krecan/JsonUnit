@@ -37,6 +37,7 @@ import net.javacrumbs.jsonunit.core.internal.Node;
 import net.javacrumbs.jsonunit.core.internal.Path;
 import org.assertj.core.api.AbstractMapAssert;
 import org.assertj.core.description.Description;
+import org.assertj.core.util.Strings;
 import org.jspecify.annotations.Nullable;
 
 public class JsonMapAssert extends AbstractMapAssert<JsonMapAssert, Map<String, Object>, String, @Nullable Object> {
@@ -270,6 +271,10 @@ public class JsonMapAssert extends AbstractMapAssert<JsonMapAssert, Map<String, 
         //noinspection ResultOfMethodCallIgnored
         describedAs((Description) null);
         Diff diff = Diff.create(other, actual, "fullJson", path, configuration);
+        String overridingErrorMessage = info.overridingErrorMessage();
+        if (!Strings.isNullOrEmpty(overridingErrorMessage) && !diff.similar()) {
+            failWithMessage(overridingErrorMessage);
+        }
         diff.failIfDifferent();
         return this;
     }

@@ -25,6 +25,7 @@ import net.javacrumbs.jsonunit.core.internal.Path;
 import org.assertj.core.api.AbstractListAssert;
 import org.assertj.core.description.Description;
 import org.assertj.core.error.BasicErrorMessageFactory;
+import org.assertj.core.util.Strings;
 import org.jspecify.annotations.Nullable;
 
 public class JsonListAssert extends AbstractListAssert<JsonListAssert, List<?>, Object, JsonAssert> {
@@ -53,6 +54,10 @@ public class JsonListAssert extends AbstractListAssert<JsonListAssert, List<?>, 
         //noinspection ResultOfMethodCallIgnored
         describedAs((Description) null);
         Diff diff = createDiff(expected);
+        String overridingErrorMessage = info.overridingErrorMessage();
+        if (!Strings.isNullOrEmpty(overridingErrorMessage) && !diff.similar()) {
+            failWithMessage(overridingErrorMessage);
+        }
         diff.failIfDifferent();
         return this;
     }
